@@ -227,12 +227,13 @@ impl super::Device {
                 let options = MTLCompileOptions::new();
                 options.setLanguageVersion(self.shared.private_caps.msl_version);
 
-                // EXPERIMENT (df64 viability): Metal defaults fastMathEnabled=YES,
-                // which reassociates floating-point and collapses error-free
-                // transforms (df64/Kahan two-sum -> 0). Disable it so df64 software
-                // double-precision survives. Slows all Metal shaders; gated test
-                // for the conditional-f64/df64 plan (zenmetrics#20).
-                options.setFastMathEnabled(false);
+                // Per-module fast-math. Metal defaults fastMathEnabled=YES, which
+                // reassociates floating-point and collapses error-free transforms
+                // (software double-precision / Kahan two-sum -> 0) and degrades
+                // tight-precision accumulators. Honor the module's ShaderRuntimeChecks
+                // so a kernel that requests precise math (fast_math=false) gets it,
+                // while every other kernel keeps fast-math on for speed.
+                options.setFastMathEnabled(stage.module.bounds_checks.fast_math);
 
                 // https://developer.apple.com/documentation/metal/mtlcompileoptions/preserveinvariance
                 if available!(macos = 11.0, ios = 13.0, tvos = 14.0, visionos = 1.0) {

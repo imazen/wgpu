@@ -50,6 +50,15 @@ pub struct ShaderRuntimeChecks {
     /// If false, mesh shaders won't clamp the output primitives' vertex indices, which can lead to
     /// undefined behavior and arbitrary memory access.
     pub mesh_shader_primitive_indices_clamp: bool,
+
+    /// Whether floating-point fast-math optimizations are permitted for this
+    /// shader module. Defaults to `true` (and is unaffected by [`Self::all`], as
+    /// it is a precision option, not a safety check). On the Metal backend,
+    /// `false` sets `MTLCompileOptions.fastMathEnabled = false` for this module,
+    /// so error-free transforms (e.g. software double-precision / Kahan) and
+    /// tight-precision accumulators are not reassociated away. Other backends
+    /// currently ignore it.
+    pub fast_math: bool,
 }
 
 impl ShaderRuntimeChecks {
@@ -85,6 +94,9 @@ impl ShaderRuntimeChecks {
             ray_query_initialization_tracking: all_checks,
             task_shader_dispatch_tracking: all_checks,
             mesh_shader_primitive_indices_clamp: all_checks,
+            // fast_math is a precision option, not a safety check: default on
+            // (matches Metal's default) regardless of `all_checks`.
+            fast_math: true,
         }
     }
 }
